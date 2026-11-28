@@ -1,0 +1,26 @@
+Options -MultiViews
+RewriteEngine On
+
+# Bloqueia acesso direto a arquivos sensíveis, scripts SQL e pasta de cache
+RewriteRule ^api/config\.php$ - [F,L]
+RewriteRule ^api/db\.php$ - [F,L]
+RewriteRule ^api/schema\.sql$ - [F,L]
+RewriteRule ^api/cache/ - [F,L]
+
+# Redireciona /api/auth, /api/bankroll, /api/ai e /api/signals para seus endpoints PHP
+RewriteRule ^api/auth/?$ api/auth.php [QSA,L]
+RewriteRule ^api/bankroll/?$ api/bankroll.php [QSA,L]
+RewriteRule ^api/ai/?$ api/ai.php [QSA,L]
+RewriteRule ^api/signals/?$ api/signals.php [QSA,L]
+RewriteRule ^api/usage/?$ api/usage.php [QSA,L]
+
+# Redireciona /api/football/<endpoint> para /api/football.php?__path=/<endpoint>
+RewriteRule ^api/football/?(.*)$ api/football.php?__path=/$1 [QSA,L]
+
+# Mantém arquivos e diretórios reais acessíveis normalmente
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Fallback SPA para todas as rotas do React Router (/partidas, /match/..., etc.)
+RewriteRule ^ index.html [L]
