@@ -4,6 +4,29 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['ok' => false, 'error' => 'Método não permitido']);
+    exit;
+}
+
+require_once __DIR__ . '/db.php';
+
+try {
+    $pdo = getLoadfutPdo();
+    $user = getAuthenticatedUser($pdo);
+} catch (Throwable $e) {
+    http_response_code(500);
+    echo json_encode(['ok' => false, 'error' => 'Erro ao validar sessão do usuário']);
+    exit;
+}
+
+if ($user === null) {
+    http_response_code(401);
+    echo json_encode(['ok' => false, 'error' => 'Faça login para usar o Loadfut A.I.']);
+    exit;
+}
+
 $config = file_exists(__DIR__ . '/config.php') ? require __DIR__ . '/config.php' : [];
 $geminiKey = trim((string)($config['gemini_api_key'] ?? ''));
 
@@ -13,19 +36,25 @@ if ($geminiKey === '') {
     exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['ok' => false, 'error' => 'Método não permitido']);
+$body = json_decode(file_get_contents('php://input') ?: '{}', true);
+if (!is_array($body)) {
+    http_response_code(400);
+    echo json_encode(['ok' => false, 'error' => 'JSON inválido']);
     exit;
 }
 
-$body = json_decode(file_get_contents('php://input') ?: '{}', true);
 $prompt = trim((string)($body['prompt'] ?? ''));
 $context = $body['context'] ?? null;
 
 if ($prompt === '') {
     http_response_code(422);
     echo json_encode(['ok' => false, 'error' => 'Prompt vazio']);
+    exit;
+}
+
+if (strlen($prompt) > 4000) {
+    http_response_code(422);
+    echo json_encode(['ok' => false, 'error' => 'Prompt muito longo (máximo 4000 caracteres)']);
     exit;
 }
 
